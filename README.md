@@ -1,23 +1,23 @@
-# PopKart Client Archive
+# PopKart 客户端归档
 
-A PopKart (Chinese KartRider) FRESH client archiver.
+一个用于 PopKart（国服跑跑卡丁车）全新客户端的归档工具。
 
-## Status
+## 状态
 
 [![Client archiving](https://github.com/brownsugar/popkart-client-archive/actions/workflows/main.yml/badge.svg?branch=main)](https://github.com/brownsugar/popkart-client-archive/actions/workflows/main.yml)
 
-## What this project does
+## 本项目做什么
 
-This project checks for new PopKart client versions, downloads changed files, validates local assets, and builds release archives.
+本项目会检查 PopKart 客户端是否出现新版本、下载变更文件、校验本地资产，并构建用于发布的压缩包。
 
-Archives are published to the [Releases](https://github.com/brownsugar/popkart-client-archive/releases) page.
+归档包发布在 [Releases](https://github.com/brownsugar/popkart-client-archive/releases) 页面。
 
-The scheduled archiving workflow runs at:
+定时归档工作流的运行时间为：
 
-- 10:00 AM CST (weekdays)
-- 10:00 PM CST (weekdays)
+- 工作日上午 10:00（CST）
+- 工作日晚间 10:00（CST）
 
-## Project structure
+## 项目结构
 
 ```text
 .
@@ -34,142 +34,142 @@ The scheduled archiving workflow runs at:
 `- server.json
 ```
 
-- `src/check.ts`: checks remote patch info and tells you whether a new version exists.
-- `src/archive.ts`: main pipeline entry; downloads files, validates files, creates archives, and updates `meta.json`.
-- `src/restore-cache.ts`: restores cached full-client zip files into the local `client/` folder.
-- `src/core/`: business logic modules (diff, downloader, validator, archiver, cache builder).
-- `src/lib/`: shared helpers/utilities used across modules.
-- `tests/`: Vitest test suites and fixtures.
-- `client/`: local working client files used during validation and archiving.
-- `archives/`: generated zip outputs for release publishing.
-- `meta.json`: latest archived version metadata (version/id/timestamp).
-- `server.json`: default socket host/port for patch lookup.
+- `src/check.ts`：检查远程补丁信息，判断是否存在新版本。
+- `src/archive.ts`：主流程入口；下载文件、校验文件、生成归档包并更新 `meta.json`。
+- `src/restore-cache.ts`：把缓存的完整客户端 zip 还原到本地 `client/` 目录。
+- `src/core/`：业务逻辑模块（差异计算、下载器、校验器、归档器、缓存构建）。
+- `src/lib/`：各模块共用的辅助函数与工具。
+- `tests/`：Vitest 测试套件与夹具。
+- `client/`：校验与归档过程中使用的本地工作客户端文件。
+- `archives/`：生成的、用于发布上传的 zip 产物。
+- `meta.json`：最近一次归档版本的元数据（version/id/时间戳）。
+- `server.json`：补丁查询默认的 socket 主机与端口。
 
-## Prerequisites
+## 前置要求
 
 - Node.js 24.x
 - pnpm 11.x
-- Windows environment recommended (CI uses `windows-latest`)
+- 推荐 Windows 环境（CI 使用 `windows-latest`）
 
-## Setup
+## 安装
 
 ```bash
 pnpm i
 ```
 
-## Command reference
+## 命令参考
 
-### Development and quality
+### 开发与质量
 
-- `pnpm lint`: run ESLint with autofix.
-- `pnpm lint:types`: run TypeScript type checking
-- `pnpm test`: run Vitest test suite.
+- `pnpm lint`：运行 ESLint 并自动修复。
+- `pnpm lint:types`：运行 TypeScript 类型检查。
+- `pnpm test`：运行 Vitest 测试套件。
 
-### Archiver commands
+### 归档命令
 
-- `pnpm check`: fetch latest patch info from socket; falls back to `TCG_SERVER_ENDPOINT` if configured.
-- `pnpm restore-cache`: extract cached full client zips from `cache/` into `client/`.
-- `pnpm archive --endpoint=... --id=... --version=... --mode=...`: run full archive pipeline.
+- `pnpm check`：从 socket 获取最新补丁信息；若配置了 `TCG_SERVER_ENDPOINT`，则直连失败时回退到它。
+- `pnpm restore-cache`：把 `cache/` 中缓存的完整客户端 zip 解压到 `client/`。
+- `pnpm archive --endpoint=... --id=... --version=... --mode=...`：运行完整归档流程。
 
-## Environment variables
+## 环境变量
 
-- `TCG_SERVER_ENDPOINT` (optional)
-	- Used by `pnpm check` as fallback when direct socket check fails.
+- `TCG_SERVER_ENDPOINT`（可选）
+	- 当直连 socket 检查失败时，供 `pnpm check` 作为回退端点使用。
 
-## Development and release flow
+## 开发与发布流程
 
 ```mermaid
 flowchart TD
-  T{Trigger source}
-  T -->|Local| A[Install dependencies]
+  T{触发来源}
+  T -->|本地| A[安装依赖]
   T -->|GitHub Actions main.yml| A
 
   A --> B[pnpm check]
-  B --> C{New version found}
+  B --> C{发现新版本}
 
-  C -->|No| N1[Stop archive pipeline]
+  C -->|否| N1[停止归档流程]
 
-  C -->|Yes| D[Restore cache lookup]
+  C -->|是| D[还原缓存查找]
   D --> E[pnpm restore-cache]
   E --> F[pnpm archive --endpoint --id --version --mode]
 
-  F --> G[Build manifest diff and removed files list]
-  G --> H[Download patch files if needed]
-  H --> I[Remove deleted files]
-  I --> J[Validate local files]
+  F --> G[构建 manifest 差异与删除文件清单]
+  G --> H[按需下载补丁文件]
+  H --> I[删除已移除文件]
+  I --> J[校验本地文件]
 
-  J --> K{All files valid}
-  K -->|No, none valid| L[Download full client]
-  K -->|No, partial invalid| M[Re-download invalid files]
-  L --> O[Re-validate files]
+  J --> K{全部文件有效}
+  K -->|否，全部无效| L[下载完整客户端]
+  K -->|否，部分无效| M[重下无效文件]
+  L --> O[重新校验文件]
   M --> O
-  O --> P{Still invalid}
-  P -->|Yes| Q[Fail run]
-  P -->|No| R[Continue]
-  K -->|Yes| R
+  O --> P{仍无效}
+  P -->|是| Q[本次运行失败]
+  P -->|否| R[继续]
+  K -->|是| R
 
-  R --> S[Archive full and patch zip chunks]
-  S --> U[Rebuild cache from full archives]
-  U --> V[Update meta.json]
+  R --> S[归档完整包与补丁包 zip 分卷]
+  S --> U[从完整归档包重建缓存]
+  U --> V[更新 meta.json]
 
-  V --> W{Execution context}
-  W -->|Local| X[Artifacts in archives and updated local meta.json]
-  W -->|GitHub Actions| Y[Save cache, commit meta.json, create tag, publish release]
+  V --> W{执行上下文}
+  W -->|本地| X[产物落在 archives 并更新本地 meta.json]
+  W -->|GitHub Actions| Y[保存缓存、提交 meta.json、创建标签、发布 release]
 ```
 
-### Scenarios
+### 场景
 
-1. No new version
-	- `pnpm check` exits with no endpoint output.
-	- The archive pipeline stops early.
+1. 无新版本
+	- `pnpm check` 不输出 endpoint 即退出。
+	- 归档流程提前停止。
 
-2. New version with warm cache
-	- Cached full-client zips are restored first.
-	- Archive step usually downloads only changed patch files.
+2. 有新版本且缓存已预热
+	- 先还原缓存的完整客户端 zip。
+	- 归档步骤通常只下载变更的补丁文件。
 
-3. New version with cold cache
-	- No cached full archives are available.
-	- Pipeline continues; may download a full client when validation requires it.
+3. 有新版本但缓存为冷
+	- 没有可用的缓存完整归档包。
+	- 流程继续；当校验需要时可能下载完整客户端。
 
-4. Validation fallback path
-	- If all files are invalid, full client download is triggered.
-	- If only some files are invalid, only those files are re-downloaded.
-	- If files remain invalid after retry, the run fails.
+4. 校验回退路径
+	- 若全部文件无效，触发完整客户端下载。
+	- 若仅部分文件无效，只重新下载这些文件。
+	- 重试后文件仍无效，则本次运行失败。
 
-5. Local run output
-	- `archives/*.zip` are generated locally.
-	- `meta.json` is updated locally.
+5. 本地运行产物
+	- 本地生成 `archives/*.zip`。
+	- 本地更新 `meta.json`。
 
-6. GitHub Actions release output (`.github/workflows/main.yml`)
-	- Full-client cache is saved for future runs.
-	- `meta.json` is committed to `main`.
-	- Tag `P<version>` is created.
-	- `archives/*.zip` are uploaded to GitHub Releases.
+6. GitHub Actions 发布产物（`.github/workflows/main.yml`）
+	- 保存完整客户端缓存供后续运行使用。
+	- 将 `meta.json` 提交到 `main`。
+	- 创建标签 `P<version>`。
+	- 将 `archives/*.zip` 上传到 GitHub Releases。
 
-7. Pull request and branch checks (`.github/workflows/ci.yml`)
-	- Runs quality checks only:
+7. Pull request 与分支检查（`.github/workflows/ci.yml`）
+	- 仅运行质量检查：
 	- `pnpm lint`
 	- `pnpm test`
 
-## Output naming rules
+## 产物命名规则
 
-### Notes
+### 说明
 
-- Each generated zip is standalone and can be extracted independently.
-- Large archives may be split into multiple chunks (`SequenceNumber` starts at `01`).
+- 每个生成的 zip 都是独立包，可单独解压。
+- 较大的归档包可能拆分为多个分卷（`SequenceNumber` 从 `01` 开始）。
 
-### Full files
+### 完整包
 
 ```text
 PopKart_Client_P{ClientVersion}_{SequenceNumber}.zip
 ```
 
-### Patch files
+### 补丁包
 
 ```text
 PopKart_Patch_P{PreviousVersion}_P{ClientVersion}_{SequenceNumber}.zip
 ```
 
-## License
+## 许可证
 
 [GPLv3](LICENSE)
